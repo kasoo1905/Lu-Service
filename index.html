@@ -51,13 +51,13 @@ label{display:block;font-size:13px;margin:10px 0 3px;color:#555}
  @page{size:A4;margin:0}
  body{background:white!important;color:#111!important}
  body>*:not(#slip){display:none!important}
- #slip{display:block!important;font-size:18px;padding:14mm;color:#111}
+ #slip{display:flex!important;flex-direction:column;min-height:295mm;font-size:18px;padding:14mm;color:#111}
  #slip .shop-title{
   text-align:center;font-size:44px;font-weight:900;
   letter-spacing:4px;margin:4mm 0 8mm;
  }
  #slip .slip-logo{
-  display:block;margin:0 auto;height:42mm;width:auto;
+  display:block;margin:0 auto;height:42mm;width:auto;flex-shrink:0;
   -webkit-print-color-adjust:exact;print-color-adjust:exact;
  }
  #slip table{width:100%;border-collapse:collapse}
@@ -66,7 +66,7 @@ label{display:block;font-size:13px;margin:10px 0 3px;color:#555}
  #slip tr.slip-title td{font-size:22px;font-weight:bold;white-space:nowrap}
  #slip .signatures{
   display:flex;justify-content:space-between;gap:35px;
-  margin-top:60px;page-break-inside:avoid;
+  margin-top:auto;padding-top:30px;page-break-inside:avoid;
  }
  #slip .signature{width:46%;text-align:center;font-size:18px}
  #slip .signature-line{border-top:1.5px solid #111;margin-bottom:8px}
