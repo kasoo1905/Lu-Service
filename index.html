@@ -187,3 +187,541 @@ label{display:block;font-size:13px;margin:10px 0 3px;color:#555}
 </div>
 
 <div id="slip"></div>
+
+<script type="module">
+
+const SHOP_NAME="Lu Mobile";
+const SHOP_PHONE="+38971722277";
+const COUNTRY_CODE="389";
+
+const firebaseConfig={
+ apiKey:"AIzaSyBLsQXpXkc1iDs4JBJOyp4rfJJCdghKV4o",
+ authDomain:"lu-mobile-store.firebaseapp.com",
+ projectId:"lu-mobile-store",
+ storageBucket:"lu-mobile-store.firebasestorage.app",
+ messagingSenderId:"850314296907",
+ appId:"1:850314296907:web:625c10ff8bd3a2b6e197ce"
+};
+
+import{initializeApp}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import{getAuth,signInWithEmailAndPassword,onAuthStateChanged,signOut}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+import{getFirestore,collection,doc,updateDoc,deleteDoc,onSnapshot,query,orderBy,runTransaction}from"https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const T={
+
+sq:{
+appName:"Regjistri i Servisit",
+email:"Email",password:"Fjalëkalimi",login:"Hyr",
+loginErr:"Email ose fjalëkalim i gabuar.",
+cfgEmpty:"firebaseConfig është bosh.",
+new:"+ I ri",logout:"Dil",
+search:"Kërko: nr., emër, telefon, IMEI, model",
+allStatus:"Të gjitha statuset",
+noRecords:"Nuk ka regjistrime.",
+newRec:"Regjistrim i ri",rec:"Regjistrimi",
+custName:"Emri i klientit *",phone:"Telefoni",
+device:"Pajisja (marka/modeli) *",color:"Ngjyra",
+imei:"IMEI / Nr. serik",
+acc:"Aksesorë (këllëf, SIM, kartë...)",
+damage:"Dëmtime ekzistuese (gërvishtje, çarje...)",
+problem:"Përshkrimi i defektit",
+est:"Çmimi i parashikuar",
+final:"Çmimi përfundimtar",deposit:"Paradhënie",
+balance:"Mbetet",status:"Statusi",
+note:"Shënim i brendshëm",photos:"Foto (maks. 3)",
+remove:"fshi",save:"Ruaj",print:"Printo",
+delete:"Fshi",close:"Mbyll",
+required:"Emri i klientit dhe pajisja janë të detyrueshme.",
+saveFail:"Nuk u ruajt: ",
+confirmDel:"Ta fshij këtë regjistrim?",
+noPhone:"Nuk ka numër telefoni.",
+slip:"Fletë shërbimi",date:"Data",
+customer:"Klienti",deviceS:"Pajisja",
+accS:"Aksesorë",damageS:"Dëmtime",
+problemS:"Defekti",price:"Çmimi",
+slipFoot:"Ju lutemi sillni këtë fletë kur merrni pajisjen.",
+customerSign:"Klienti",serviceSign:"Servisi",
+accepted:"Pranuar",
+st:{
+received:"Pranuar",inspect:"Në kontroll",
+parts:"Pret pjesë",repair:"Në riparim",
+ready:"Gati",delivered:"Dorëzuar",
+failed:"Nuk riparohet",cancel:"Anuluar"
+},
+wa:(m,n,s)=>`Përshëndetje, pajisja juaj ${m} (nr. servisi #${n}) ka statusin: ${s}.`,
+waReady:b=>` Shuma e mbetur: ${b}.`,
+loc:"sq-AL"
+},
+
+mk:{
+appName:"Сервисен регистар",
+email:"Е-пошта",password:"Лозинка",login:"Најава",
+loginErr:"Погрешна е-пошта или лозинка.",
+cfgEmpty:"firebaseConfig е празен.",
+new:"+ Ново",logout:"Одјава",
+search:"Барај: бр., име, телефон, IMEI, модел",
+allStatus:"Сите статуси",
+noRecords:"Нема записи.",
+newRec:"Нов запис",rec:"Запис",
+custName:"Име на клиент *",phone:"Телефон",
+device:"Уред (марка/модел) *",color:"Боја",
+imei:"IMEI / Сериски бр.",
+acc:"Додатоци (футрола, SIM, картичка...)",
+damage:"Постојни оштетувања (гребнатини, пукнатини...)",
+problem:"Опис на дефектот",
+est:"Проценета цена",final:"Конечна цена",
+deposit:"Аванс",balance:"Остатокот",
+status:"Статус",note:"Внатрешна белешка",
+photos:"Фотографии (макс. 3)",
+remove:"избриши",save:"Зачувај",
+print:"Печати",delete:"Избриши",close:"Затвори",
+required:"Името на клиентот и уредот се задолжителни.",
+saveFail:"Не е зачувано: ",
+confirmDel:"Да се избрише овој запис?",
+noPhone:"Нема телефонски број.",
+slip:"Сервисен налог",date:"Датум",
+customer:"Клиент",deviceS:"Уред",
+accS:"Додатоци",damageS:"Оштетувања",
+problemS:"Дефект",price:"Цена",
+slipFoot:"Ве молиме донесете го овој налог при подигнување на уредот.",
+customerSign:"Клиент",serviceSign:"Сервис",
+accepted:"Прифатено",
+st:{
+received:"Примен",inspect:"Во преглед",
+parts:"Чека делови",repair:"Во поправка",
+ready:"Готов",delivered:"Предаден",
+failed:"Не може да се поправи",cancel:"Откажан"
+},
+wa:(m,n,s)=>`Здраво, вашиот уред ${m} (сервисен бр. #${n}) има статус: ${s}.`,
+waReady:b=>` Преостанат износ: ${b}.`,
+loc:"mk-MK"
+},
+
+en:{
+appName:"Service Log",
+email:"Email",password:"Password",login:"Log in",
+loginErr:"Wrong email or password.",
+cfgEmpty:"firebaseConfig is empty.",
+new:"+ New",logout:"Log out",
+search:"Search: no., name, phone, IMEI, model",
+allStatus:"All statuses",
+noRecords:"No records.",
+newRec:"New record",rec:"Record",
+custName:"Customer name *",phone:"Phone",
+device:"Device (brand/model) *",color:"Color",
+imei:"IMEI / Serial no.",
+acc:"Accessories (case, SIM, card...)",
+damage:"Existing damage (scratches, cracks...)",
+problem:"Problem description",
+est:"Estimated price",final:"Final price",
+deposit:"Deposit",balance:"Balance",
+status:"Status",note:"Internal note",
+photos:"Photos (max 3)",remove:"remove",
+save:"Save",print:"Print",
+delete:"Delete",close:"Close",
+required:"Customer name and device are required.",
+saveFail:"Could not save: ",
+confirmDel:"Delete this record?",
+noPhone:"No phone number.",
+slip:"Service slip",date:"Date",
+customer:"Customer",deviceS:"Device",
+accS:"Accessories",damageS:"Existing damage",
+problemS:"Problem",price:"Price",
+slipFoot:"Please bring this slip when collecting the device.",
+customerSign:"Customer",serviceSign:"Service",
+accepted:"Accepted",
+st:{
+received:"Received",inspect:"Inspecting",
+parts:"Waiting for parts",repair:"In repair",
+ready:"Ready",delivered:"Delivered",
+failed:"Cannot be repaired",cancel:"Cancelled"
+},
+wa:(m,n,s)=>`Hello, your ${m} (service no. #${n}) status: ${s}.`,
+waReady:b=>` Balance due: ${b}.`,
+loc:"en-GB"
+}
+
+};
+
+const LANGS={sq:"Shqip",mk:"Македонски",en:"English"};
+const CODES=["received","inspect","parts","repair","ready","delivered","failed","cancel"];
+const F=["name","phone","model","imei","color","acc","damage","problem","est","final","deposit","status","note"];
+
+const $=s=>document.querySelector(s);
+let lang=localStorage.getItem("lang")||"sq";
+const t=k=>T[lang][k]??T.en[k];
+const stl=c=>T[lang].st[c]||c;
+
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+
+const num=v=>Number(v)||0;
+const balance=r=>(num(r.final)||num(r.est))-num(r.deposit);
+
+const fdate=(s,full)=>{
+ const d=new Date(s);
+ return full?d.toLocaleString(t("loc")):d.toLocaleDateString(t("loc"));
+};
+
+let db,auth,all=[],cur=null,photos=[];
+
+function applyLang(){
+
+ document.documentElement.lang=lang;
+
+ document.querySelectorAll("[data-t]").forEach(e=>{
+  e.textContent=t(e.dataset.t);
+ });
+
+ document.querySelectorAll("[data-ph]").forEach(e=>{
+  e.placeholder=t(e.dataset.ph);
+ });
+
+ document.querySelectorAll("select.lang").forEach(s=>{
+  s.innerHTML=Object.entries(LANGS).map(([k,v])=>
+   `<option value="${k}">${v}</option>`
+  ).join("");
+  s.value=lang;
+ });
+
+ const keep=$("#f_status").value;
+ const sf=$("#sf").value;
+
+ $("#f_status").innerHTML=CODES.map(c=>
+  `<option value="${c}">${stl(c)}</option>`
+ ).join("");
+
+ $("#sf").innerHTML=
+  `<option value="">${t("allStatus")}</option>`+
+  CODES.map(c=>`<option value="${c}">${stl(c)}</option>`).join("");
+
+ $("#f_status").value=keep||CODES[0];
+ $("#sf").value=sf;
+
+ document.title=SHOP_NAME;
+
+ if(!$("#modal").hidden){
+  $("#ftitle").textContent=cur?t("rec")+" #"+cur.no:t("newRec");
+ }
+
+ renderPh();
+ render();
+}
+
+document.querySelectorAll("select.lang").forEach(s=>{
+ s.onchange=e=>{
+  lang=e.target.value;
+  localStorage.setItem("lang",lang);
+  applyLang();
+ };
+});
+
+if(firebaseConfig.apiKey){
+
+ const app=initializeApp(firebaseConfig);
+ auth=getAuth(app);
+ db=getFirestore(app);
+
+ onAuthStateChanged(auth,u=>{
+  $("#login").hidden=!!u;
+  $("#app").hidden=!u;
+
+  if(u){
+   onSnapshot(
+    query(collection(db,"repairs"),orderBy("no","desc")),
+    snap=>{
+     all=snap.docs.map(d=>({id:d.id,...d.data()}));
+     render();
+    }
+   );
+  }
+ });
+}
+
+$("#lbtn").onclick=async()=>{
+ if(!auth)return;
+
+ try{
+  await signInWithEmailAndPassword(
+   auth,$("#em").value.trim(),$("#pw").value
+  );
+  $("#lerr").textContent="";
+ }catch(e){
+  $("#lerr").textContent=t("loginErr")+" ("+(e.code||e.message)+")";
+ }
+};
+
+$("#out").onclick=()=>signOut(auth);
+
+function render(){
+
+ const q=$("#q").value.toLowerCase().trim();
+ const sf=$("#sf").value;
+
+ const rows=all.filter(r=>
+  (!sf||r.status===sf)&&
+  (!q||[r.no,r.name,r.phone,r.imei,r.model]
+   .join(" ").toLowerCase().includes(q))
+ );
+
+ $("#list").innerHTML=rows.map(r=>`
+  <div class="card" data-id="${r.id}">
+   <span class="badge ${esc(r.status)}">${esc(stl(r.status))}</span>
+   <b>#${r.no} ${esc(r.name)}</b><br>
+   ${esc(r.model)}<br>
+   <small>${esc(r.problem).slice(0,80)}</small><br>
+   <small>${fdate(r.date)} • ${t("balance")}: ${balance(r)}</small>
+  </div>
+ `).join("")||`<p>${t("noRecords")}</p>`;
+}
+
+$("#q").oninput=render;
+$("#sf").onchange=render;
+
+$("#list").onclick=e=>{
+ const c=e.target.closest(".card");
+ if(!c)return;
+ openForm(all.find(r=>r.id===c.dataset.id));
+};
+
+function openForm(r){
+
+ cur=r||null;
+ photos=r?.photos?[...r.photos]:[];
+
+ F.forEach(k=>{
+  $("#f_"+k).value=r?.[k]??(k==="status"?CODES[0]:"");
+ });
+
+ $("#ftitle").textContent=r?t("rec")+" #"+r.no:t("newRec");
+
+ document.querySelectorAll("[data-x]").forEach(b=>{
+  b.hidden=!r;
+ });
+
+ calc();
+ renderPh();
+
+ $("#modal").hidden=false;
+ $("#modal").scrollTop=0;
+}
+
+$("#new").onclick=()=>openForm(null);
+$("#close").onclick=()=>$("#modal").hidden=true;
+
+function calc(){
+ $("#bal").textContent=balance({
+  est:$("#f_est").value,
+  final:$("#f_final").value,
+  deposit:$("#f_deposit").value
+ });
+}
+
+["est","final","deposit"].forEach(k=>{
+ $("#f_"+k).oninput=calc;
+});
+
+function renderPh(){
+
+ $("#ph").innerHTML=photos.map((p,i)=>`
+  <span>
+   <img src="${p}">
+   <br>
+   <a href="#" data-i="${i}">${t("remove")}</a>
+  </span>
+ `).join("");
+}
+
+$("#ph").onclick=e=>{
+ const a=e.target.closest("a");
+ if(a){
+  e.preventDefault();
+  photos.splice(+a.dataset.i,1);
+  renderPh();
+  return;
+ }
+ const im=e.target.closest("img");
+ if(im){
+  $("#vimg").src=im.src;
+  $("#viewer").hidden=false;
+ }
+};
+
+$("#vx").onclick=()=>{
+ $("#viewer").hidden=true;
+ $("#vimg").src="";
+};
+
+$("#photo").onchange=async e=>{
+
+ for(const f of e.target.files){
+  if(photos.length>=3)break;
+  photos.push(await shrink(f));
+ }
+
+ e.target.value="";
+ renderPh();
+};
+
+function shrink(file){
+
+ return new Promise(res=>{
+
+  const img=new Image();
+
+  img.onload=()=>{
+   const s=Math.min(1,800/Math.max(img.width,img.height));
+   const c=document.createElement("canvas");
+
+   c.width=img.width*s;
+   c.height=img.height*s;
+
+   c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+
+   res(c.toDataURL("image/jpeg",0.6));
+   URL.revokeObjectURL(img.src);
+  };
+
+  img.src=URL.createObjectURL(file);
+ });
+}
+
+$("#save").onclick=async()=>{
+
+ const d={};
+
+ F.forEach(k=>{
+  d[k]=$("#f_"+k).value.trim();
+ });
+
+ if(!d.name||!d.model)return alert(t("required"));
+
+ d.photos=photos;
+ d.updated=new Date().toISOString();
+
+ try{
+
+  if(cur){
+
+   await updateDoc(doc(db,"repairs",cur.id),d);
+
+  }else{
+
+   d.date=new Date().toISOString();
+
+   const ref=doc(collection(db,"repairs"));
+   const cref=doc(db,"meta","counter");
+
+   await runTransaction(db,async tx=>{
+
+    const c=await tx.get(cref);
+
+    d.no=(c.exists()?c.data().n:0)+1;
+
+    tx.set(cref,{n:d.no});
+    tx.set(ref,d);
+
+   });
+  }
+
+  $("#modal").hidden=true;
+
+ }catch(e){
+  alert(t("saveFail")+e.message);
+ }
+};
+
+$("#del").onclick=async()=>{
+
+ if(cur&&confirm(t("confirmDel"))){
+
+  await deleteDoc(doc(db,"repairs",cur.id));
+  $("#modal").hidden=true;
+
+ }
+};
+
+$("#wa").onclick=()=>{
+
+ let p=(cur.phone||"").replace(/\D/g,"");
+
+ if(p.startsWith("00"))p=p.slice(2);
+ else if(p.startsWith("0"))p=COUNTRY_CODE+p.slice(1);
+
+ if(!p)return alert(t("noPhone"));
+
+ const msg=t("wa")(
+  cur.model,cur.no,stl(cur.status)
+ )+(cur.status==="ready"?t("waReady")(balance(cur)):"");
+
+ window.open(
+  `https://wa.me/${p}?text=${encodeURIComponent(msg)}`,
+  "_blank"
+ );
+};
+
+/* PRINT SERVICE SLIP (Shqip / Македонски) */
+
+$("#prt").onclick=()=>{
+
+ const r=cur;
+ const date=new Date(r.date);
+ const loc="sq-AL";
+
+ const time=new Intl.DateTimeFormat(loc,{
+  hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+ }).format(date);
+ const dateText=date.toLocaleDateString(loc);
+
+ const b=k=>T.sq[k]+" / "+T.mk[k];
+
+ $("#slip").innerHTML=`
+
+  <img class="slip-logo" src="lu-mobile-logo.png" alt="LU Mobile">
+  <div class="shop-title">LU MOBILE</div>
+
+  <table>
+
+   <tr class="slip-title">
+    <td colspan="2">${b("slip")} #${r.no}</td>
+   </tr>
+
+   <tr><td>${b("date")}</td><td>${dateText} — ${time}</td></tr>
+   <tr><td>${b("customer")}</td><td>${esc(r.name)} ${esc(r.phone)}</td></tr>
+   <tr><td>${b("deviceS")}</td><td>${esc(r.model)} ${esc(r.color)}</td></tr>
+   <tr><td>IMEI</td><td>${esc(r.imei)}</td></tr>
+   <tr><td>${b("accS")}</td><td>${esc(r.acc)}</td></tr>
+   <tr><td>${b("damageS")}</td><td>${esc(r.damage)}</td></tr>
+   <tr><td>${b("problemS")}</td><td>${esc(r.problem)}</td></tr>
+   <tr><td>${b("price")}</td><td>${esc(r.final||r.est)}</td></tr>
+   <tr><td>${b("deposit")}</td><td>${esc(r.deposit)}</td></tr>
+   <tr><td>${b("balance")}</td><td><b>${balance(r)}</b></td></tr>
+
+  </table>
+
+  <div class="signatures">
+
+   <div class="signature">
+    <div class="signature-line"></div>
+    <div class="signature-title">${b("customerSign")}</div>
+   </div>
+
+   <div class="signature">
+    <div class="signature-line"></div>
+    <div class="signature-title">${b("serviceSign")}</div>
+    <div class="signature-phone">${SHOP_PHONE}</div>
+   </div>
+
+  </div>
+
+ `;
+
+ window.print();
+};
+
+applyLang();
+
+</script>
+</body>
+</html>
